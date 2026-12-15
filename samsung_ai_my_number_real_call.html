@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Samsung AI — Свой номер + Настоящие гудки</title>
+<style>
+  :root {
+    --bg: #050811;
+    --card: #111827;
+    --border: #1f2937;
+    --text: #f9fafb;
+    --muted: #9ca3af;
+    --samsung: #1428a0;
+    --accent: #2563eb;
+    --success: #10b981;
+    --danger: #ef4444;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 16px;
+  }
+  .container {
+    width: 100%;
+    max-width: 460px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .header {
+    background: linear-gradient(135deg, #1428a0, #2563eb);
+    padding: 16px;
+    border-radius: 20px;
+    text-align: center;
+  }
+  .header h1 { font-size: 1.25rem; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  h2 {
+    font-size: 0.95rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .row { display: flex; gap: 8px; }
+  input {
+    width: 100%;
+    background: #050811;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    outline: none;
+  }
+  input:focus { border-color: var(--accent); }
+  button {
+    border: none;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #fff;
+    background: var(--accent);
+    cursor: pointer;
+  }
+  button:active { transform: scale(0.97); }
+  button.success { background: var(--success); }
+  button.secondary { background: #1f2937; }
+  button.samsung { background: var(--samsung); }
+  button.danger { background: var(--danger); }
+
+  .voice-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+  }
+  .mic-btn {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    font-size: 2.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--success);
+    box-shadow: 0 8px 25px rgba(16, 185, 129, 0.35);
+  }
+  .mic-btn.listening {
+    background: var(--danger);
+    animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+    70% { box-shadow: 0 0 0 24px rgba(239, 68, 68, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+  }
+  .status {
+    text-align: center;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    min-height: 40px;
+  }
+  .contact-list { display: flex; flex-direction: column; gap: 8px; }
+  .contact-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #050811;
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    border-radius: 12px;
+  }
+  .contact-item strong { display: block; font-size: 0.95rem; }
+  .contact-item span { font-size: 0.82rem; color: var(--muted); }
+  .api-box {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    background: #050811;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+  .api-box.open { display: flex; }
+
+  /* Экран активного вызова с гудками */
+  .call-screen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at top, #1428a0 0%, #050811 75%);
+    z-index: 100;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 48px 24px;
+    text-align: center;
+  }
+  .call-screen.active { display: flex; }
+  .caller-avatar {
+    width: 104px;
+    height: 104px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.6rem;
+    font-weight: bold;
+    margin: 0 auto 16px;
+    animation: ringPulse 1.6s infinite;
+  }
+  @keyframes ringPulse {
+    0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.6); }
+    70% { box-shadow: 0 0 0 26px rgba(59, 130, 246, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+  }
+  .end-call-btn {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    background: var(--danger);
+    font-size: 1.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 10px 25px rgba(239, 68, 68, 0.45);
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>Samsung AI — Свой номер + Звонок</h1>
+  </div>
+
+  <!-- Привязка своего номера (главный блок) -->
+  <div class="card">
+    <h2>
+      Ваш номер (Caller ID): <span id="myPhoneLabel" style="color:#34d399;">не привязан</span>
+    </h2>
+    <div class="row">
+      <input type="tel" id="myPhoneInput" placeholder="+996 555 000 000">
+      <button class="success" id="saveMyPhone">Привязать</button>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+      <span style="font-size:0.82rem; color:var(--muted);">Шлюз связи (для звонков прямо из браузера):</span>
+      <button class="secondary" style="padding:5px 10px; font-size:0.78rem;" id="toggleApiBtn">Ключи АТС</button>
+    </div>
+    <div class="api-box" id="apiBox">
+      <input type="text" id="twSid" placeholder="Account SID (AC...)">
+      <input type="password" id="twToken" placeholder="Auth Token">
+      <button class="samsung" id="saveApiBtn">Сохранить ключи</button>
+    </div>
+  </div>
+
+  <!-- Голосовой ИИ -->
+  <div class="card">
+    <div class="voice-area">
+      <button class="mic-btn" id="micBtn">🎤</button>
+      <div class="status" id="statusText">Нажмите микрофон и скажите:<br><b>«Позвони Маме»</b> или <b>«Набери 0555123456»</b></div>
+    </div>
+
+    <div class="row">
+      <input type="text" id="textCmd" placeholder="Или напишите: Позвони Алексею">
+      <button class="samsung" id="goBtn">Вызов</button>
+    </div>
+  </div>
+
+  <!-- Контакты -->
+  <div class="card">
+    <h2>Контакты</h2>
+    <div class="row">
+      <input type="text" id="newName" placeholder="Имя (Мама)">
+      <input type="tel" id="newPhone" placeholder="+996555112233">
+      <button id="addBtn">+</button>
+    </div>
+    <div class="contact-list" id="contactList"></div>
+  </div>
+</div>
+
+<!-- Полноэкранный вызов с гудками -->
+<div class="call-screen" id="callScreen">
+  <div style="font-size: 0.9rem; color: #93c5fd;" id="callFromInfo">Звонок с вашего номера</div>
+  <div>
+    <div class="caller-avatar" id="callerAvatar">📞</div>
+    <h2 style="font-size: 1.6rem; color: #fff; justify-content: center; margin-bottom: 6px;" id="callerName">Имя</h2>
+    <div style="font-size: 1.05rem; color: #9ca3af; margin-bottom: 10px;" id="callerNumber">+996...</div>
+    <div style="font-size: 1rem; color: #34d399; font-weight: 600;" id="callStateText">Идут гудки...</div>
+  </div>
+  <button class="end-call-btn" id="hangupBtn" title="Завершить вызов">📵</button>
+</div>
+
+<script>
+  const PHONE_KEY = 'custom_caller_id_phone';
+  const CONTACTS_KEY = 'custom_caller_id_contacts';
+  const API_KEY = 'custom_caller_id_api';
+
+  let myPhone = localStorage.getItem(PHONE_KEY) || '';
+  let apiCfg = JSON.parse(localStorage.getItem(API_KEY) || '{"sid":"","token":""}');
+  let contacts = JSON.parse(localStorage.getItem(CONTACTS_KEY) || 'null') || [
+    { name: 'Мама', phone: '+996555111222' },
+    { name: 'Алексей', phone: '+996700333444' },
+    { name: 'Офис', phone: '+996312555666' }
+  ];
+
+  const myPhoneInput = document.getElementById('myPhoneInput');
+  const myPhoneLabel = document.getElementById('myPhoneLabel');
+  const saveMyPhone = document.getElementById('saveMyPhone');
+  const toggleApiBtn = document.getElementById('toggleApiBtn');
+  const apiBox = document.getElementById('apiBox');
+  const twSid = document.getElementById('twSid');
+  const twToken = document.getElementById('twToken');
+  const saveApiBtn = document.getElementById('saveApiBtn');
+
+  const newName = document.getElementById('newName');
+  const newPhone = document.getElementById('newPhone');
+  const addBtn = document.getElementById('addBtn');
+  const contactList = document.getElementById('contactList');
+  const micBtn = document.getElementById('micBtn');
+  const statusText = document.getElementById('statusText');
+  const textCmd = document.getElementById('textCmd');
+  const goBtn = document.getElementById('goBtn');
+
+  const callScreen = document.getElementById('callScreen');
+  const callFromInfo = document.getElementById('callFromInfo');
+  const callerAvatar = document.getElementById('callerAvatar');
+  const callerName = document.getElementById('callerName');
+  const callerNumber = document.getElementById('callerNumber');
+  const callStateText = document.getElementById('callStateText');
+  const hangupBtn = document.getElementById('hangupBtn');
+
+  let audioCtx = null;
+  let ringInterval = null;
+  let activeCallSid = null;
+  let statusPollInterval = null;
+
+  if (myPhone) {
+    myPhoneInput.value = myPhone;
+    myPhoneLabel.textContent = myPhone;
+  }
+  twSid.value = apiCfg.sid || '';
+  twToken.value = apiCfg.token || '';
+
+  toggleApiBtn.addEventListener('click', () => {
+    apiBox.classList.toggle('open');
+  });
+
+  saveApiBtn.addEventListener('click', () => {
+    apiCfg = {
+      sid: twSid.value.trim(),
+      token: twToken.value.trim()
+    };
+    localStorage.setItem(API_KEY, JSON.stringify(apiCfg));
+    apiBox.classList.remove('open');
+    statusText.textContent = '✅ Ключи АТС сохранены';
+  });
+
+  saveMyPhone.addEventListener('click', () => {
+    const formatted = formatPhone(myPhoneInput.value.trim());
+    if (!formatted) return;
+    myPhone = formatted;
+    myPhoneInput.value = myPhone;
+    localStorage.setItem(PHONE_KEY, myPhone);
+    myPhoneLabel.textContent = myPhone;
+    speak('Ваш номер привязан');
+  });
+
+  function renderContacts() {
+    contactList.innerHTML = '';
+    contacts.forEach((c, i) => {
+      const div = document.createElement('div');
+      div.className = 'contact-item';
+      div.innerHTML = `
+        <div>
+          <strong>${escapeHtml(c.name)}</strong>
+          <span>${escapeHtml(c.phone)}</span>
+        </div>
+        <div class="row">
+          <button class="success" style="padding:7px 12px;" onclick="startRealCall('${escapeAttr(c.name)}', '${escapeAttr(c.phone)}')">📞</button>
+          <button class="secondary" style="padding:7px 10px;" onclick="delContact(${i})">✕</button>
+        </div>
+      `;
+      contactList.appendChild(div);
+    });
+    localStorage.setItem(CONTACTS_KEY, JSON.stringify(contacts));
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+  function escapeAttr(s) {
+    return s.replace(/'/g, "\'").replace(/"/g, '&quot;');
+  }
+
+  addBtn.addEventListener('click', () => {
+    const n = newName.value.trim();
+    const p = newPhone.value.trim();
+    if (!n || !p) return;
+    contacts.push({ name: n, phone: p });
+    newName.value = '';
+    newPhone.value = '';
+    renderContacts();
+  });
+
+  window.delContact = function(i) {
+    contacts.splice(i, 1);
+    renderContacts();
+  };
+
+  function speak(text) {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ru-RU';
+      window.speechSynthesis.speak(u);
+    }
+  }
+
+  function formatPhone(raw) {
+    let cleaned = raw.replace(/[^0-9+]/g, '');
+    if (cleaned.startsWith('0') && cleaned.length === 10) {
+      cleaned = '+996' + cleaned.slice(1);
+    }
+    return cleaned;
+  }
+
+  // Звук гудков (425 Гц)
+  function playSingleBeep() {
+    try {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(425, audioCtx.currentTime);
+
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime + 0.04);
+      gain.gain.setValueAtTime(0.25, audioCtx.currentTime + 0.95);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.0);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start();
+      osc.stop(audioCtx.currentTime + 1.02);
+    } catch (e) {}
+  }
+
+  function startRingbackTone() {
+    stopRingbackTone();
+    playSingleBeep();
+    ringInterval = setInterval(playSingleBeep, 3500);
+  }
+
+  function stopRingbackTone() {
+    if (ringInterval) {
+      clearInterval(ringInterval);
+      ringInterval = null;
+    }
+  }
+
+  async function hangupRealCall() {
+    stopRingbackTone();
+    if (statusPollInterval) {
+      clearInterval(statusPollInterval);
+      statusPollInterval = null;
+    }
+    if (activeCallSid && apiCfg.sid && apiCfg.token) {
+      try {
+        const url = `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(apiCfg.sid)}/Calls/${activeCallSid}.json`;
+        await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Authorization': 'Basic ' + btoa(`${apiCfg.sid}:${apiCfg.token}`),
+            'Content-Type': 'application/x-www-form-urlencoded'
+          },
+          body: new URLSearchParams({ Status: 'completed' }).toString()
+        });
+      } catch (e) {}
+      activeCallSid = null;
+    }
+    callScreen.classList.remove('active');
+    statusText.textContent = 'Вызов завершён';
+  }
+
+  hangupBtn.addEventListener('click', hangupRealCall);
+
+  function pollCallStatus(callSid) {
+    if (statusPollInterval) clearInterval(statusPollInterval);
+    statusPollInterval = setInterval(async () => {
+      try {
+        const url = `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(apiCfg.sid)}/Calls/${callSid}.json`;
+        const res = await fetch(url, {
+          headers: { 'Authorization': 'Basic ' + btoa(`${apiCfg.sid}:${apiCfg.token}`) }
+        });
+        const data = await res.json();
+        if (data.status === 'ringing') {
+          callStateText.textContent = 'Идут реальные гудки у абонента...';
+        } else if (data.status === 'in-progress') {
+          stopRingbackTone();
+          callStateText.textContent = '🟢 Абонент ответил — идёт разговор';
+        } else if (['completed', 'busy', 'no-answer', 'failed', 'canceled'].includes(data.status)) {
+          stopRingbackTone();
+          clearInterval(statusPollInterval);
+          callStateText.textContent = `Вызов завершён (${data.status})`;
+          setTimeout(() => callScreen.classList.remove('active'), 1500);
+        }
+      } catch (e) {}
+    }, 2000);
+  }
+
+  window.startRealCall = async function(name, rawPhone) {
+    const toPhone = formatPhone(rawPhone);
+    const callerId = formatPhone(myPhone);
+
+    if (!callerId) {
+      statusText.innerHTML = '⚠️ Сначала впишите и привяжите <b>ваш номер</b> сверху!';
+      speak('Сначала привяжите ваш номер');
+      return;
+    }
+
+    callerName.textContent = name;
+    callerNumber.textContent = toPhone;
+    callerAvatar.textContent = name.charAt(0).toUpperCase();
+    callFromInfo.textContent = `Исходящий с вашего номера: ${callerId}`;
+    callStateText.textContent = 'Идут гудки...';
+    callScreen.classList.add('active');
+
+    startRingbackTone();
+
+    // Реальный звонок через АТС с подстановкой ВАШЕГО привязанного номера (From = callerId)
+    if (apiCfg.sid && apiCfg.token) {
+      const url = `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(apiCfg.sid)}/Calls.json`;
+      const twiml = `<Response><Say language="ru-RU">Здравствуйте! Вам звонит абонент ${callerId}.</Say><Dial callerId="${callerId}">${callerId}</Dial></Response>`;
+
+      const body = new URLSearchParams({
+        To: toPhone,
+        From: callerId,
+        Twiml: twiml
+      });
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Authorization': 'Basic ' + btoa(`${apiCfg.sid}:${apiCfg.token}`),
+            'Content-Type': 'application/x-www-form-urlencoded'
+          },
+          body: body.toString()
+        });
+        const data = await res.json();
+        if (res.ok && data.sid) {
+          activeCallSid = data.sid;
+          callStateText.textContent = 'Соединение с сотовой сетью...';
+          pollCallStatus(data.sid);
+        } else {
+          stopRingbackTone();
+          callStateText.textContent = `Ошибка АТС: ${data.message || 'проверьте номер'}`;
+        }
+      } catch (e) {
+        stopRingbackTone();
+        callStateText.textContent = 'Ошибка подключения к АТС';
+      }
+      return;
+    }
+
+    // Если ключи АТС не введены — перевод вызова на SIM-карту вашего Samsung
+    setTimeout(() => {
+      window.location.href = `tel:${toPhone}`;
+    }, 800);
+  };
+
+  function handleCommand(text) {
+    const clean = text.toLowerCase()
+      .replace(/^(позвони|набери|вызови|соедини с|позвонить|набрать)\s+/i, '')
+      .trim();
+
+    if (!clean) return;
+
+    for (const c of contacts) {
+      const cName = c.name.toLowerCase();
+      const stem = cName.length > 3 ? cName.slice(0, -1) : cName;
+      if (clean.includes(cName) || clean.includes(stem) || cName.includes(clean)) {
+        startRealCall(c.name, c.phone);
+        return;
+      }
+    }
+
+    const digits = clean.replace(/[^0-9+]/g, '');
+    if (digits.length >= 5) {
+      startRealCall(digits, digits);
+      return;
+    }
+
+    statusText.innerHTML = `❌ Контакт «${escapeHtml(clean)}» не найден`;
+    speak('Контакт не найден');
+  }
+
+  goBtn.addEventListener('click', () => {
+    handleCommand(textCmd.value);
+    textCmd.value = '';
+  });
+
+  textCmd.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      handleCommand(textCmd.value);
+      textCmd.value = '';
+    }
+  });
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SpeechRecognition) {
+    const rec = new SpeechRecognition();
+    rec.lang = 'ru-RU';
+    rec.interimResults = false;
+
+    micBtn.addEventListener('click', () => {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      try { rec.start(); } catch (e) {}
+    });
+
+    rec.onstart = () => {
+      micBtn.classList.add('listening');
+      statusText.textContent = '🎙️ Слушаю...';
+    };
+
+    rec.onresult = (e) => {
+      const text = e.results[0][0].transcript;
+      statusText.textContent = `Распознано: «${text}»`;
+      handleCommand(text);
+    };
+
+    rec.onerror = (e) => {
+      statusText.textContent = 'Ошибка микрофона: ' + e.error;
+    };
+
+    rec.onend = () => {
+      micBtn.classList.remove('listening');
+    };
+  }
+
+  renderContacts();
+</script>
+</body>
+</html>
